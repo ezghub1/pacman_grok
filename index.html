@@ -1,0 +1,1750 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VICE CHASE VI — GTA 6 Style Pac-Man</title>
+  <style>
+    :root {
+      --bg-deep: #090414;
+      --bg-mid: #1a0933;
+      --pink: #ff2a85;
+      --cyan: #00f0ff;
+      --sunset: #ff8c42;
+      --gold: #ffd166;
+      --cash: #3dff9e;
+      --violet: #9b5de5;
+      --panel: rgba(14, 7, 30, 0.82);
+      --border: rgba(255, 42, 133, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255, 110, 64, 0.22), transparent 45%),
+        radial-gradient(circle at 18% 82%, rgba(255, 42, 133, 0.24), transparent 45%),
+        radial-gradient(circle at 85% 78%, rgba(0, 240, 255, 0.18), transparent 45%),
+        linear-gradient(180deg, #16072b 0%, #090414 60%, #140624 100%);
+      color: #fff;
+      font-family: 'Segoe UI', 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle Vice City retro horizon grid & scanline ambience */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 42, 133, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Decorative Vice palm silhouettes */
+    .palm-bg {
+      position: fixed;
+      bottom: -10px;
+      width: 240px;
+      height: 320px;
+      opacity: 0.14;
+      pointer-events: none;
+      z-index: 0;
+      filter: drop-shadow(0 0 18px var(--pink));
+    }
+    .palm-bg.left { left: -20px; }
+    .palm-bg.right { right: -20px; transform: scaleX(-1); }
+
+    .arcade-shell {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      max-width: 100vw;
+      max-height: 100vh;
+    }
+
+    /* Top GTA-style HUD */
+    .hud {
+      width: 100%;
+      max-width: 550px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow:
+        0 0 24px rgba(255, 42, 133, 0.22),
+        inset 0 0 18px rgba(0, 240, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cash-label {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .cash-value {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--cash);
+      text-shadow: 0 0 12px rgba(61, 255, 158, 0.6);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+
+    .high-score {
+      font-size: 11px;
+      color: var(--gold);
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
+
+    .hud-center {
+      text-align: center;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 2px;
+      line-height: 1;
+      background: linear-gradient(90deg, var(--gold) 0%, var(--sunset) 42%, var(--pink) 85%, var(--cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 10px rgba(255, 42, 133, 0.45));
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-top: 3px;
+      text-shadow: 0 0 8px rgba(0, 240, 255, 0.7);
+    }
+
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .wanted-stars {
+      display: flex;
+      gap: 3px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .star {
+      color: rgba(255, 255, 255, 0.16);
+      transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+    }
+
+    .star.active {
+      color: var(--gold);
+      text-shadow: 0 0 10px rgba(255, 209, 102, 0.95), 0 0 18px rgba(255, 140, 66, 0.7);
+      animation: starPulse 1.2s ease-in-out infinite alternate;
+    }
+
+    .star.flashing {
+      color: var(--cyan);
+      text-shadow: 0 0 12px var(--cyan);
+    }
+
+    @keyframes starPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
+
+    .lives-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: rgba(255, 255, 255, 0.75);
+    }
+
+    .life-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff5a8, var(--gold) 55%, var(--sunset));
+      box-shadow: 0 0 8px rgba(255, 180, 60, 0.85);
+      clip-path: polygon(100% 50%, 60% 25%, 100% 0%, 0% 0%, 0% 100%, 100% 100%, 60% 75%);
+    }
+
+    /* Game board container */
+    .stage-wrap {
+      position: relative;
+      border-radius: 16px;
+      padding: 6px;
+      background: linear-gradient(135deg, rgba(255, 42, 133, 0.7), rgba(0, 240, 255, 0.55), rgba(255, 140, 66, 0.7));
+      box-shadow:
+        0 0 36px rgba(255, 42, 133, 0.28),
+        0 0 60px rgba(0, 240, 255, 0.14);
+    }
+
+    canvas {
+      display: block;
+      border-radius: 11px;
+      background: #0a0417;
+      max-width: calc(100vw - 36px);
+      max-height: calc(100vh - 195px);
+      width: auto;
+      height: auto;
+    }
+
+    /* GTA Cinematic Overlay */
+    .overlay {
+      position: absolute;
+      inset: 6px;
+      border-radius: 11px;
+      background: radial-gradient(circle at center, rgba(18, 6, 36, 0.78), rgba(7, 2, 16, 0.92));
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .overlay-badge {
+      font-size: 11px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 6px;
+      text-shadow: 0 0 10px var(--cyan);
+    }
+
+    .overlay-title {
+      font-size: clamp(32px, 6vw, 48px);
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      line-height: 1.05;
+      margin-bottom: 10px;
+      background: linear-gradient(180deg, #fff5c0 0%, var(--sunset) 45%, var(--pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 42, 133, 0.7));
+    }
+
+    .overlay-title.busted {
+      background: linear-gradient(180deg, #ff9db8 0%, #ff2442 60%, #990024 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 22px rgba(255, 36, 66, 0.85));
+    }
+
+    .overlay-title.passed {
+      background: linear-gradient(180deg, #fff8c9 0%, var(--gold) 50%, var(--cash) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 22px rgba(61, 255, 158, 0.7));
+    }
+
+    .overlay-sub {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 340px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .cta-btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 12px 30px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #0b0418;
+      background: linear-gradient(90deg, var(--gold), var(--sunset), var(--pink));
+      box-shadow: 0 0 24px rgba(255, 42, 133, 0.6);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.75);
+    }
+
+    .cta-btn:active {
+      transform: scale(0.97);
+    }
+
+    .legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    /* Bottom controls bar */
+    .controls-bar {
+      width: 100%;
+      max-width: 550px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      color: #fff;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      background: rgba(0, 240, 255, 0.18);
+      border-color: var(--cyan);
+    }
+
+    .status-tag {
+      color: var(--pink);
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    /* Mobile touch D-Pad */
+    .dpad {
+      display: none;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 46px);
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .dpad button {
+      background: rgba(20, 10, 42, 0.85);
+      border: 1px solid rgba(255, 42, 133, 0.55);
+      border-radius: 10px;
+      color: var(--cyan);
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .dpad button:active {
+      background: rgba(255, 42, 133, 0.4);
+      color: #fff;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      .dpad { display: grid; }
+      canvas { max-height: calc(100vh - 285px); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Vice City palm silhouettes -->
+  <svg class="palm-bg left" viewBox="0 0 200 280" fill="none" aria-hidden="true">
+    <path d="M90 280 C95 210 105 155 122 92" stroke="#ff2a85" stroke-width="10" stroke-linecap="round"/>
+    <path d="M122 92 C85 68 45 75 18 102 C55 92 85 95 122 92Z" fill="#ff2a85"/>
+    <path d="M122 92 C95 45 55 30 22 45 C65 55 95 70 122 92Z" fill="#ff2a85"/>
+    <path d="M122 92 C125 45 158 25 192 38 C158 52 138 68 122 92Z" fill="#ff2a85"/>
+    <path d="M122 92 C152 68 182 82 198 112 C166 96 142 94 122 92Z" fill="#ff2a85"/>
+    <path d="M122 92 C142 108 164 135 162 164 C146 135 134 114 122 92Z" fill="#ff2a85"/>
+  </svg>
+  <svg class="palm-bg right" viewBox="0 0 200 280" fill="none" aria-hidden="true">
+    <path d="M90 280 C95 210 105 155 122 92" stroke="#00f0ff" stroke-width="10" stroke-linecap="round"/>
+    <path d="M122 92 C85 68 45 75 18 102 C55 92 85 95 122 92Z" fill="#00f0ff"/>
+    <path d="M122 92 C95 45 55 30 22 45 C65 55 95 70 122 92Z" fill="#00f0ff"/>
+    <path d="M122 92 C125 45 158 25 192 38 C158 52 138 68 122 92Z" fill="#00f0ff"/>
+    <path d="M122 92 C152 68 182 82 198 112 C166 96 142 94 122 92Z" fill="#00f0ff"/>
+    <path d="M122 92 C142 108 164 135 162 164 C146 135 134 114 122 92Z" fill="#00f0ff"/>
+  </svg>
+
+  <main class="arcade-shell">
+    <header class="hud">
+      <div class="hud-left">
+        <span class="cash-label">CASH STASH</span>
+        <span class="cash-value" id="scoreEl">$0</span>
+        <span class="high-score" id="highScoreEl">BEST $0</span>
+      </div>
+
+      <div class="hud-center">
+        <div class="brand-title">VICE CHASE VI</div>
+        <div class="brand-sub" id="levelLabel">LEONIDA HEAT 1</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="wanted-stars" id="starsEl" aria-label="Wanted level">
+          <span class="star active">★</span>
+          <span class="star">★</span>
+          <span class="star">★</span>
+          <span class="star">★</span>
+          <span class="star">★</span>
+        </div>
+        <div class="lives-row">
+          <span>LIVES</span>
+          <span id="livesEl"></span>
+        </div>
+      </div>
+    </header>
+
+    <section class="stage-wrap">
+      <canvas id="gameCanvas" width="532" height="588"></canvas>
+
+      <div class="overlay" id="overlay">
+        <div class="overlay-badge" id="overlayBadge">WELCOME BACK TO LEONIDA</div>
+        <h1 class="overlay-title" id="overlayTitle">VICE CHASE VI</h1>
+        <p class="overlay-sub" id="overlaySub">
+          Clean out the neon blocks, grab Nitro Stars to flip the script on VCPD patrol ghosts, and outrun the heat.
+        </p>
+        <button class="cta-btn" id="startBtn">START HEIST</button>
+        <div class="legend-pills">
+          <span class="pill">WASD / Arrows: Drive</span>
+          <span class="pill">Nitro Star: Bust Cops</span>
+          <span class="pill">P: Pause • M: Audio</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls-bar">
+      <div class="ctrl-group">
+        <span class="status-tag" id="statusTag">VCPD ON PATROL</span>
+      </div>
+      <div class="ctrl-group">
+        <button class="mini-btn" id="pauseBtn">PAUSE</button>
+        <button class="mini-btn" id="muteBtn">SFX: ON</button>
+        <button class="mini-btn" id="restartBtn">RESTART</button>
+      </div>
+    </footer>
+
+    <div class="dpad" aria-label="Touch controls">
+      <div></div>
+      <button data-dir="up" aria-label="Up">▲</button>
+      <div></div>
+      <button data-dir="left" aria-label="Left">◀</button>
+      <button data-dir="down" aria-label="Down">▼</button>
+      <button data-dir="right" aria-label="Right">▶</button>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. MAP & CONSTANTS (19 cols x 21 rows, classic symmetric)
+      // ============================================================
+      const TILE = 28;
+      const COLS = 19;
+      const ROWS = 21;
+
+      // Legend:
+      // '#' neon city wall   '.' cash dot ($10)   'o' Nitro Star ($50)
+      // ' ' open road        '_' exterior void    '-' precinct gate
+      // 'G' precinct cell    'P' player spawn     'T' warp tunnel
+      const MAP_TEMPLATE = [
+        "###################",
+        "#........#........#",
+        "#o##.###.#.###.##o#",
+        "#.................#",
+        "#.##.#.#####.#.##.#",
+        "#....#...#...#....#",
+        "####.### # ###.####",
+        "___#.#       #.#___",
+        "####.# ##-## #.####",
+        "T   .  #GGG#  .   T",
+        "####.# ##### #.####",
+        "___#.#       #.#___",
+        "####.# ##### #.####",
+        "#........#........#",
+        "#.##.###.#.###.##.#",
+        "#o.#.....P.....#.o#",
+        "##.#.#.#####.#.#.##",
+        "#....#...#...#....#",
+        "#.######.#.######.#",
+        "#.................#",
+        "###################"
+      ];
+
+      const DIRS = {
+        none:  { x: 0,  y: 0,  name: "none" },
+        left:  { x: -1, y: 0,  name: "left" },
+        right: { x: 1,  y: 0,  name: "right" },
+        up:    { x: 0,  y: -1, name: "up" },
+        down:  { x: 0,  y: 1,  name: "down" }
+      };
+
+      const DIR_LIST = [DIRS.up, DIRS.left, DIRS.down, DIRS.right];
+
+      const OPPOSITE = {
+        left: DIRS.right,
+        right: DIRS.left,
+        up: DIRS.down,
+        down: DIRS.up,
+        none: DIRS.none
+      };
+
+      // ============================================================
+      // 2. CANVAS & DOM ELEMENTS
+      // ============================================================
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = COLS * TILE;
+      canvas.height = ROWS * TILE;
+
+      const scoreEl = document.getElementById("scoreEl");
+      const highScoreEl = document.getElementById("highScoreEl");
+      const levelLabel = document.getElementById("levelLabel");
+      const livesEl = document.getElementById("livesEl");
+      const starsEl = document.getElementById("starsEl");
+      const statusTag = document.getElementById("statusTag");
+
+      const overlay = document.getElementById("overlay");
+      const overlayBadge = document.getElementById("overlayBadge");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlaySub = document.getElementById("overlaySub");
+      const startBtn = document.getElementById("startBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const restartBtn = document.getElementById("restartBtn");
+
+      // ============================================================
+      // 3. SYNTHWAVE WEB AUDIO ENGINE (No external files needed)
+      // ============================================================
+      const SFX = (() => {
+        let audioCtx = null;
+        let muted = false;
+        let chompToggle = false;
+
+        function ensure() {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume();
+          }
+        }
+
+        function tone(freq, endFreq, duration, type = "sawtooth", volume = 0.08, delay = 0) {
+          if (muted) return;
+          ensure();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        return {
+          toggleMute() {
+            muted = !muted;
+            muteBtn.textContent = muted ? "SFX: OFF" : "SFX: ON";
+          },
+          cash() {
+            chompToggle = !chompToggle;
+            tone(chompToggle ? 360 : 480, chompToggle ? 540 : 640, 0.065, "triangle", 0.06);
+          },
+          nitro() {
+            tone(260, 780, 0.18, "sawtooth", 0.09, 0);
+            tone(520, 1040, 0.22, "triangle", 0.08, 0.12);
+          },
+          bustCop() {
+            tone(500, 1200, 0.12, "square", 0.08, 0);
+            tone(800, 1600, 0.16, "triangle", 0.08, 0.09);
+          },
+          bonus() {
+            [523, 659, 784, 1046].forEach((f, i) => {
+              tone(f, f * 1.03, 0.11, "triangle", 0.08, i * 0.07);
+            });
+          },
+          busted() {
+            tone(320, 180, 0.22, "sawtooth", 0.11, 0);
+            tone(220, 95, 0.35, "sawtooth", 0.11, 0.18);
+            tone(130, 55, 0.45, "sine", 0.13, 0.42);
+          },
+          heistPassed() {
+            const notes = [440, 554, 659, 880, 1108];
+            notes.forEach((f, i) => {
+              tone(f, f, 0.16, "triangle", 0.09, i * 0.09);
+            });
+          },
+          start() {
+            [330, 440, 554, 659].forEach((f, i) => {
+              tone(f, f, 0.12, "sawtooth", 0.07, i * 0.08);
+            });
+          }
+        };
+      })();
+
+      // ============================================================
+      // 4. GAME STATE
+      // ============================================================
+      let grid = [];
+      let totalPellets = 0;
+      let pelletsLeft = 0;
+
+      let score = 0;
+      let highScore = Number(localStorage.getItem("vice_chase_vi_best") || 0);
+      let lives = 3;
+      let level = 1;
+      let wantedLevel = 1;
+
+      // 'menu' | 'ready' | 'playing' | 'paused' | 'dying' | 'levelclear' | 'gameover'
+      let state = "menu";
+      let stateTimer = 0;
+      let elapsed = 0;
+
+      let frightTimer = 0;
+      let frightCombo = 0;
+
+      // Bonus Vice Flamingo / Sports Car pickup
+      let bonusItem = null;
+      let bonusSpawnedCount = 0;
+
+      // Visual juice
+      let particles = [];
+      let popups = [];
+      let screenShake = 0;
+
+      // Entities
+      let player = null;
+      let ghosts = [];
+
+      const GHOST_SPECS = [
+        {
+          id: "blinky",
+          name: "VCPD INTERCEPTOR",
+          color: "#ff2a85",
+          glow: "rgba(255, 42, 133, 0.85)",
+          startCol: 9,
+          startRow: 7,
+          scatter: { col: 17, row: 1 },
+          releaseDelay: 0
+        },
+        {
+          id: "pinky",
+          name: "MIAMI VICE UNIT",
+          color: "#00f0ff",
+          glow: "rgba(0, 240, 255, 0.85)",
+          startCol: 9,
+          startRow: 9,
+          scatter: { col: 1, row: 1 },
+          releaseDelay: 2.5
+        },
+        {
+          id: "inky",
+          name: "SWAT FLANKER",
+          color: "#ff8c42",
+          glow: "rgba(255, 140, 66, 0.85)",
+          startCol: 8,
+          startRow: 9,
+          scatter: { col: 17, row: 19 },
+          releaseDelay: 5.5
+        },
+        {
+          id: "clyde",
+          name: "LEONIDA SHERIFF",
+          color: "#b36bff",
+          glow: "rgba(179, 107, 255, 0.85)",
+          startCol: 10,
+          startRow: 9,
+          scatter: { col: 1, row: 19 },
+          releaseDelay: 8.5
+        }
+      ];
+
+      // ============================================================
+      // 5. MAP HELPERS
+      // ============================================================
+      function loadMap() {
+        grid = MAP_TEMPLATE.map(row => row.split(""));
+        totalPellets = 0;
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (grid[r][c] === "." || grid[r][c] === "o") totalPellets++;
+          }
+        }
+        pelletsLeft = totalPellets;
+        bonusItem = null;
+        bonusSpawnedCount = 0;
+      }
+
+      function tileAt(col, row) {
+        if (row < 0 || row >= ROWS) return "#";
+        const wrappedCol = ((col % COLS) + COLS) % COLS;
+        return grid[row][wrappedCol];
+      }
+
+      function canEnter(col, row, allowGate = false) {
+        const t = tileAt(col, row);
+        if (t === "#" || t === "_") return false;
+        if (t === "-" || t === "G") return allowGate;
+        return true;
+      }
+
+      function tileCenter(col, row) {
+        return {
+          x: col * TILE + TILE / 2,
+          y: row * TILE + TILE / 2
+        };
+      }
+
+      function spawnParticles(x, y, color, count = 12, speed = 130) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const v = (0.35 + Math.random() * 0.85) * speed;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * v,
+            vy: Math.sin(angle) * v,
+            life: 0.35 + Math.random() * 0.3,
+            maxLife: 0.65,
+            size: 2 + Math.random() * 3,
+            color
+          });
+        }
+      }
+
+      function addPopup(x, y, text, color = "#ffd166") {
+        popups.push({ x, y, text, color, life: 1.0 });
+      }
+
+      // ============================================================
+      // 6. ENTITY INITIALIZATION
+      // ============================================================
+      function resetEntities() {
+        const pCenter = tileCenter(9, 15);
+        player = {
+          x: pCenter.x,
+          y: pCenter.y,
+          dir: DIRS.left,
+          nextDir: DIRS.left,
+          speed: 132 + Math.min(level - 1, 5) * 6,
+          mouthPhase: 0,
+          trail: []
+        };
+
+        frightTimer = 0;
+        frightCombo = 0;
+
+        ghosts = GHOST_SPECS.map((spec, idx) => {
+          const c = tileCenter(spec.startCol, spec.startRow);
+          const inHouse = spec.startRow === 9;
+          return {
+            ...spec,
+            x: c.x,
+            y: c.y,
+            dir: inHouse ? DIRS.up : DIRS.left,
+            mode: inHouse ? "house" : "normal", // 'house' | 'leaving' | 'normal' | 'fright' | 'eaten'
+            releaseTimer: Math.max(0, spec.releaseDelay - (level - 1) * 0.6),
+            sirenPhase: idx * 1.5
+          };
+        });
+      }
+
+      function startNewGame() {
+        score = 0;
+        lives = 3;
+        level = 1;
+        wantedLevel = 1;
+        particles = [];
+        popups = [];
+        loadMap();
+        resetEntities();
+        state = "ready";
+        stateTimer = 1.4;
+        overlay.classList.add("hidden");
+        SFX.start();
+        updateHUD();
+      }
+
+      function startNextLevel() {
+        level++;
+        loadMap();
+        resetEntities();
+        state = "ready";
+        stateTimer = 1.5;
+        overlay.classList.add("hidden");
+        SFX.start();
+        updateHUD();
+      }
+
+      function addScore(pts) {
+        score += pts;
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem("vice_chase_vi_best", String(highScore));
+        }
+        updateWantedLevel();
+        updateHUD();
+      }
+
+      function updateWantedLevel() {
+        const progress = 1 - pelletsLeft / Math.max(1, totalPellets);
+        const computed = Math.min(5, Math.max(1, level + Math.floor(progress * 3)));
+        wantedLevel = computed;
+      }
+
+      function updateHUD() {
+        scoreEl.textContent = "$" + score.toLocaleString();
+        highScoreEl.textContent = "BEST $" + highScore.toLocaleString();
+        levelLabel.textContent = `LEONIDA HEAT ${level}`;
+
+        // Render lives
+        livesEl.innerHTML = "";
+        for (let i = 0; i < Math.max(0, lives); i++) {
+          const dot = document.createElement("span");
+          dot.className = "life-dot";
+          livesEl.appendChild(dot);
+        }
+
+        // Render GTA Wanted Stars
+        const stars = starsEl.querySelectorAll(".star");
+        stars.forEach((el, i) => {
+          el.classList.toggle("active", i < wantedLevel);
+          el.classList.toggle("flashing", frightTimer > 0 && i < wantedLevel);
+        });
+
+        if (state === "paused") {
+          statusTag.textContent = "HEIST PAUSED";
+          statusTag.style.color = "#ffd166";
+        } else if (frightTimer > 0) {
+          statusTag.textContent = `NITRO RAMPAGE ${frightTimer.toFixed(1)}s`;
+          statusTag.style.color = "#00f0ff";
+        } else if (state === "ready") {
+          statusTag.textContent = "GET READY...";
+          statusTag.style.color = "#ffd166";
+        } else {
+          statusTag.textContent = "VCPD ON PATROL";
+          statusTag.style.color = "#ff2a85";
+        }
+      }
+
+      function showOverlay(badge, title, sub, btnText, titleClass = "") {
+        overlayBadge.textContent = badge;
+        overlayTitle.textContent = title;
+        overlayTitle.className = "overlay-title" + (titleClass ? " " + titleClass : "");
+        overlaySub.textContent = sub;
+        startBtn.textContent = btnText;
+        overlay.classList.remove("hidden");
+      }
+
+      // ============================================================
+      // 7. INPUT HANDLING (Keyboard + Touch D-Pad + Swipe)
+      // ============================================================
+      function setDesiredDir(dir) {
+        if (!player) return;
+        player.nextDir = dir;
+        if (state === "menu") {
+          startNewGame();
+          player.nextDir = dir;
+        }
+      }
+
+      window.addEventListener("keydown", (e) => {
+        const key = e.key.toLowerCase();
+        if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+          e.preventDefault();
+        }
+        if (key === "arrowleft" || key === "a") setDesiredDir(DIRS.left);
+        else if (key === "arrowright" || key === "d") setDesiredDir(DIRS.right);
+        else if (key === "arrowup" || key === "w") setDesiredDir(DIRS.up);
+        else if (key === "arrowdown" || key === "s") setDesiredDir(DIRS.down);
+        else if (key === "p" || key === " ") togglePause();
+        else if (key === "m") SFX.toggleMute();
+        else if (key === "enter" && (state === "menu" || state === "gameover" || state === "levelclear")) {
+          handleOverlayAction();
+        }
+      });
+
+      document.querySelectorAll(".dpad button[data-dir]").forEach(btn => {
+        const dirName = btn.dataset.dir;
+        btn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          setDesiredDir(DIRS[dirName]);
+        });
+      });
+
+      // Swipe support on canvas
+      let touchStart = null;
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) {
+          touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+
+      canvas.addEventListener("touchend", (e) => {
+        if (!touchStart || e.changedTouches.length === 0) return;
+        const dx = e.changedTouches[0].clientX - touchStart.x;
+        const dy = e.changedTouches[0].clientY - touchStart.y;
+        touchStart = null;
+        if (Math.hypot(dx, dy) < 20) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          setDesiredDir(dx > 0 ? DIRS.right : DIRS.left);
+        } else {
+          setDesiredDir(dy > 0 ? DIRS.down : DIRS.up);
+        }
+      }, { passive: true });
+
+      function togglePause() {
+        if (state === "playing") {
+          state = "paused";
+          pauseBtn.textContent = "RESUME";
+          showOverlay("LEONIDA RADIO PAUSED", "PAUSED", "Take a breather on Ocean Beach. Press P or Resume when ready.", "RESUME HEIST");
+          updateHUD();
+        } else if (state === "paused") {
+          state = "playing";
+          pauseBtn.textContent = "PAUSE";
+          overlay.classList.add("hidden");
+          updateHUD();
+        }
+      }
+
+      function handleOverlayAction() {
+        if (state === "paused") {
+          togglePause();
+        } else if (state === "levelclear") {
+          startNextLevel();
+        } else {
+          startNewGame();
+        }
+      }
+
+      startBtn.addEventListener("click", handleOverlayAction);
+      pauseBtn.addEventListener("click", togglePause);
+      muteBtn.addEventListener("click", () => SFX.toggleMute());
+      restartBtn.addEventListener("click", startNewGame);
+
+      // ============================================================
+      // 8. MOVEMENT & AI LOGIC
+      // ============================================================
+      function wrapHorizontal(entity) {
+        const width = COLS * TILE;
+        if (entity.x < 0) entity.x += width;
+        else if (entity.x >= width) entity.x -= width;
+      }
+
+      function updatePlayer(dt) {
+        const step = player.speed * dt;
+        const col = Math.floor(player.x / TILE);
+        const row = Math.floor(player.y / TILE);
+        const center = tileCenter(col, row);
+
+        // Allow instant 180-degree reversal
+        if (player.nextDir !== DIRS.none && player.nextDir === OPPOSITE[player.dir.name]) {
+          player.dir = player.nextDir;
+        }
+
+        // Check if near tile center to execute queued turn or stop at wall
+        const distToCenter = Math.hypot(player.x - center.x, player.y - center.y);
+        if (distToCenter <= Math.max(step * 1.15, 3.2)) {
+          // Try turning into nextDir
+          if (player.nextDir !== DIRS.none && player.nextDir !== player.dir) {
+            if (canEnter(col + player.nextDir.x, row + player.nextDir.y, false)) {
+              player.x = center.x;
+              player.y = center.y;
+              player.dir = player.nextDir;
+            }
+          }
+
+          // Stop if blocked ahead
+          if (player.dir !== DIRS.none && !canEnter(col + player.dir.x, row + player.dir.y, false)) {
+            player.x = center.x;
+            player.y = center.y;
+            return;
+          }
+        }
+
+        // Move & softly snap perpendicular axis to lane center
+        player.x += player.dir.x * step;
+        player.y += player.dir.y * step;
+        if (player.dir.x !== 0) player.y += (center.y - player.y) * Math.min(1, dt * 20);
+        if (player.dir.y !== 0) player.x += (center.x - player.x) * Math.min(1, dt * 20);
+
+        wrapHorizontal(player);
+        player.mouthPhase += dt * 15;
+
+        // Neon motion trail
+        player.trail.push({ x: player.x, y: player.y, life: 0.22 });
+        if (player.trail.length > 10) player.trail.shift();
+
+        // Collect pellets & bonus items
+        const pCol = ((Math.floor(player.x / TILE) % COLS) + COLS) % COLS;
+        const pRow = Math.floor(player.y / TILE);
+        if (pRow >= 0 && pRow < ROWS) {
+          const cell = grid[pRow][pCol];
+          if (cell === ".") {
+            grid[pRow][pCol] = " ";
+            pelletsLeft--;
+            addScore(10);
+            SFX.cash();
+            spawnParticles(player.x, player.y, "#3dff9e", 4, 70);
+          } else if (cell === "o") {
+            grid[pRow][pCol] = " ";
+            pelletsLeft--;
+            addScore(50);
+            activateNitro();
+            spawnParticles(player.x, player.y, "#00f0ff", 18, 170);
+            addPopup(player.x, player.y - 10, "NITRO!", "#00f0ff");
+            screenShake = 0.16;
+          }
+        }
+
+        // Spawn Vice Flamingo bonus at 35% and 70% cleared
+        const eaten = totalPellets - pelletsLeft;
+        if (
+          !bonusItem &&
+          ((bonusSpawnedCount === 0 && eaten >= Math.floor(totalPellets * 0.32)) ||
+           (bonusSpawnedCount === 1 && eaten >= Math.floor(totalPellets * 0.68)))
+        ) {
+          const bPos = tileCenter(9, 11);
+          bonusItem = { x: bPos.x, y: bPos.y, timer: 10.0, value: 500 * level };
+          bonusSpawnedCount++;
+        }
+
+        if (bonusItem) {
+          bonusItem.timer -= dt;
+          if (Math.hypot(player.x - bonusItem.x, player.y - bonusItem.y) < TILE * 0.72) {
+            addScore(bonusItem.value);
+            SFX.bonus();
+            spawnParticles(bonusItem.x, bonusItem.y, "#ff2a85", 22, 180);
+            addPopup(bonusItem.x, bonusItem.y - 10, `+$${bonusItem.value}`, "#ff2a85");
+            bonusItem = null;
+          } else if (bonusItem.timer <= 0) {
+            bonusItem = null;
+          }
+        }
+
+        // Check Heist Clear
+        if (pelletsLeft <= 0) {
+          addScore(1000);
+          state = "levelclear";
+          SFX.heistPassed();
+          showOverlay(
+            `HEAT ${level} CLEARED • +$1,000 RESPECT`,
+            "HEIST PASSED!",
+            `You cleaned out the district with $${score.toLocaleString()} in the trunk. Ready for Heat ${level + 1}?`,
+            `START HEAT ${level + 1}`,
+            "passed"
+          );
+          updateHUD();
+        }
+      }
+
+      function activateNitro() {
+        frightTimer = Math.max(4.5, 8.0 - (level - 1) * 0.6);
+        frightCombo = 0;
+        SFX.nitro();
+        ghosts.forEach(g => {
+          if (g.mode === "normal") {
+            g.mode = "fright";
+            if (OPPOSITE[g.dir.name] !== DIRS.none) {
+              g.dir = OPPOSITE[g.dir.name];
+            }
+          }
+        });
+        updateHUD();
+      }
+
+      function getGhostTarget(ghost) {
+        if (ghost.mode === "eaten") {
+          return { col: 9, row: 7 };
+        }
+        // Alternate between scatter & chase waves
+        const wave = elapsed % 27;
+        const isScatter = wave < 6.5;
+        if (isScatter) return ghost.scatter;
+
+        const pCol = Math.floor(player.x / TILE);
+        const pRow = Math.floor(player.y / TILE);
+
+        if (ghost.id === "blinky") {
+          return { col: pCol, row: pRow };
+        }
+        if (ghost.id === "pinky") {
+          return {
+            col: pCol + player.dir.x * 4,
+            row: pRow + player.dir.y * 4
+          };
+        }
+        if (ghost.id === "inky") {
+          const blinky = ghosts[0];
+          const bCol = Math.floor(blinky.x / TILE);
+          const bRow = Math.floor(blinky.y / TILE);
+          const aheadC = pCol + player.dir.x * 2;
+          const aheadR = pRow + player.dir.y * 2;
+          return {
+            col: aheadC + (aheadC - bCol),
+            row: aheadR + (aheadR - bRow)
+          };
+        }
+        // Clyde: chases when far, peels off to corner when close
+        const gCol = Math.floor(ghost.x / TILE);
+        const gRow = Math.floor(ghost.y / TILE);
+        const dist = Math.hypot(gCol - pCol, gRow - pRow);
+        return dist > 6 ? { col: pCol, row: pRow } : ghost.scatter;
+      }
+
+      function updateGhost(g, dt) {
+        g.sirenPhase += dt * 10;
+
+        // Inside precinct waiting to deploy
+        if (g.mode === "house") {
+          g.releaseTimer -= dt;
+          const basePos = tileCenter(g.startCol, g.startRow);
+          g.y = basePos.y + Math.sin(elapsed * 6 + g.sirenPhase) * 3.5;
+          if (g.releaseTimer <= 0) {
+            g.mode = "leaving";
+          }
+          return;
+        }
+
+        // Smoothly exit precinct straight through the gate to (9, 7)
+        if (g.mode === "leaving") {
+          const exitTarget = tileCenter(9, 7);
+          const centerGateX = tileCenter(9, 9).x;
+          const speed = 95 * dt;
+          if (Math.abs(g.x - centerGateX) > 2) {
+            g.x += Math.sign(centerGateX - g.x) * Math.min(speed, Math.abs(centerGateX - g.x));
+          } else {
+            g.x = centerGateX;
+            g.y -= speed;
+            if (g.y <= exitTarget.y) {
+              g.y = exitTarget.y;
+              g.mode = frightTimer > 0 ? "fright" : "normal";
+              g.dir = Math.random() < 0.5 ? DIRS.left : DIRS.right;
+            }
+          }
+          return;
+        }
+
+        // Determine speed by mode & heat level
+        let baseSpeed = 108 + Math.min(level - 1, 6) * 7 + (wantedLevel - 1) * 3;
+        if (g.mode === "fright") baseSpeed *= 0.62;
+        else if (g.mode === "eaten") baseSpeed = 230;
+
+        const row = Math.floor(g.y / TILE);
+        const col = Math.floor(g.x / TILE);
+        // Slow slightly in warp tunnel
+        if (row === 9 && (col <= 2 || col >= COLS - 3) && g.mode !== "eaten") {
+          baseSpeed *= 0.72;
+        }
+
+        const step = baseSpeed * dt;
+        const center = tileCenter(col, row);
+        const distToCenter = Math.hypot(g.x - center.x, g.y - center.y);
+
+        // Respawn inside precinct once eaten eyes reach the gate entrance (9, 7)
+        if (g.mode === "eaten" && col === 9 && row === 7 && distToCenter < 5) {
+          g.x = center.x;
+          g.y = center.y;
+          g.mode = "normal";
+          g.dir = Math.random() < 0.5 ? DIRS.left : DIRS.right;
+          return;
+        }
+
+        // Make directional decision at tile centers
+        const tileKey = `${col},${row}`;
+        if (distToCenter <= Math.max(step * 1.15, 2.8) && g.lastDecisionTile !== tileKey) {
+          g.lastDecisionTile = tileKey;
+          g.x = center.x;
+          g.y = center.y;
+
+          const opposite = OPPOSITE[g.dir.name];
+          const valid = DIR_LIST.filter(d => {
+            if (d === opposite) return false;
+            return canEnter(col + d.x, row + d.y, false);
+          });
+
+          let choices = valid;
+          if (choices.length === 0) {
+            choices = DIR_LIST.filter(d => canEnter(col + d.x, row + d.y, false));
+          }
+
+          if (choices.length > 0) {
+            if (g.mode === "fright") {
+              g.dir = choices[Math.floor(Math.random() * choices.length)];
+            } else {
+              const target = getGhostTarget(g);
+              let bestDir = choices[0];
+              let bestDist = Infinity;
+              for (const d of choices) {
+                const nc = col + d.x;
+                const nr = row + d.y;
+                const dist = (nc - target.col) ** 2 + (nr - target.row) ** 2;
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  bestDir = d;
+                }
+              }
+              g.dir = bestDir;
+            }
+          }
+        } else if (distToCenter > 6) {
+          g.lastDecisionTile = null;
+        }
+
+        g.x += g.dir.x * step;
+        g.y += g.dir.y * step;
+        wrapHorizontal(g);
+      }
+
+      function checkGhostCollisions() {
+        for (const g of ghosts) {
+          if (g.mode === "house" || g.mode === "leaving" || g.mode === "eaten") continue;
+          const dist = Math.hypot(player.x - g.x, player.y - g.y);
+          if (dist < TILE * 0.68) {
+            if (g.mode === "fright") {
+              g.mode = "eaten";
+              frightCombo++;
+              const bonus = 200 * Math.pow(2, Math.min(frightCombo - 1, 3));
+              addScore(bonus);
+              SFX.bustCop();
+              spawnParticles(g.x, g.y, "#00f0ff", 20, 190);
+              addPopup(g.x, g.y - 8, `+$${bonus}`, "#00f0ff");
+              screenShake = 0.2;
+            } else {
+              // Caught by VCPD!
+              lives--;
+              SFX.busted();
+              spawnParticles(player.x, player.y, "#ff2a85", 28, 210);
+              screenShake = 0.32;
+              state = "dying";
+              stateTimer = 1.25;
+              updateHUD();
+              return;
+            }
+          }
+        }
+      }
+
+      // ============================================================
+      // 9. RENDERING (GTA 6 / VICE CITY NEON STYLE)
+      // ============================================================
+      function drawBackground() {
+        // Deep Leonida night gradient
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        bgGrad.addColorStop(0, "#120626");
+        bgGrad.addColorStop(0.55, "#0a0417");
+        bgGrad.addColorStop(1, "#18062a");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Subtle synthwave road grid
+        ctx.strokeStyle = "rgba(0, 240, 255, 0.045)";
+        ctx.lineWidth = 1;
+        for (let c = 0; c <= COLS; c++) {
+          ctx.beginPath();
+          ctx.moveTo(c * TILE, 0);
+          ctx.lineTo(c * TILE, canvas.height);
+          ctx.stroke();
+        }
+        for (let r = 0; r <= ROWS; r++) {
+          ctx.beginPath();
+          ctx.moveTo(0, r * TILE);
+          ctx.lineTo(canvas.width, r * TILE);
+          ctx.stroke();
+        }
+      }
+
+      function drawMaze() {
+        // Neon city walls
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cell = grid[r][c];
+            const x = c * TILE;
+            const y = r * TILE;
+
+            if (cell === "#") {
+              // Gradient wall fill based on row (sunset top -> neon magenta mid -> cyan bottom)
+              const t = r / ROWS;
+              const borderCol = t < 0.35 ? "#ff5ea0" : t < 0.7 ? "#ff2a85" : "#00e5ff";
+
+              ctx.fillStyle = "rgba(28, 10, 52, 0.92)";
+              ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
+
+              ctx.strokeStyle = borderCol;
+              ctx.lineWidth = 2;
+              ctx.shadowColor = borderCol;
+              ctx.shadowBlur = 7;
+
+              // Draw only exposed edges so walls fuse into sleek neon blocks
+              const top = r > 0 && grid[r - 1][c] === "#";
+              const bot = r < ROWS - 1 && grid[r + 1][c] === "#";
+              const lft = c > 0 && grid[r][c - 1] === "#";
+              const rgt = c < COLS - 1 && grid[r][c + 1] === "#";
+
+              const pad = 3;
+              ctx.beginPath();
+              if (!top) { ctx.moveTo(x + pad, y + pad); ctx.lineTo(x + TILE - pad, y + pad); }
+              if (!bot) { ctx.moveTo(x + pad, y + TILE - pad); ctx.lineTo(x + TILE - pad, y + TILE - pad); }
+              if (!lft) { ctx.moveTo(x + pad, y + pad); ctx.lineTo(x + pad, y + TILE - pad); }
+              if (!rgt) { ctx.moveTo(x + TILE - pad, y + pad); ctx.lineTo(x + TILE - pad, y + TILE - pad); }
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+            } else if (cell === "-") {
+              // Precinct neon laser barrier
+              ctx.strokeStyle = "#ffd166";
+              ctx.lineWidth = 3;
+              ctx.shadowColor = "#ffd166";
+              ctx.shadowBlur = 10;
+              ctx.beginPath();
+              ctx.moveTo(x + 2, y + TILE / 2);
+              ctx.lineTo(x + TILE - 2, y + TILE / 2);
+              ctx.stroke();
+              ctx.shadowBlur = 0;
+            } else if (cell === ".") {
+              // Glowing cash pellet
+              const cx = x + TILE / 2;
+              const cy = y + TILE / 2;
+              ctx.fillStyle = "#3dff9e";
+              ctx.shadowColor = "#3dff9e";
+              ctx.shadowBlur = 6;
+              ctx.beginPath();
+              ctx.arc(cx, cy, 3.1, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.shadowBlur = 0;
+            } else if (cell === "o") {
+              // Spinning Vice Nitro Star
+              const cx = x + TILE / 2;
+              const cy = y + TILE / 2;
+              const pulse = 1 + Math.sin(elapsed * 7) * 0.16;
+              drawStar(cx, cy, 5, 8.5 * pulse, 4 * pulse, elapsed * 1.8, "#00f0ff", "#ff2a85");
+            }
+          }
+        }
+
+        // Subtle "VCPD" label inside the precinct
+        ctx.save();
+        ctx.font = "bold 9px sans-serif";
+        ctx.fillStyle = "rgba(255, 209, 102, 0.35)";
+        ctx.textAlign = "center";
+        ctx.fillText("VCPD", 9.5 * TILE, 10.65 * TILE);
+        ctx.restore();
+      }
+
+      function drawStar(cx, cy, spikes, outerR, innerR, rot, fill, glow) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / spikes;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.shadowColor = glow;
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBonusItem() {
+        if (!bonusItem) return;
+        const bob = Math.sin(elapsed * 6) * 2.5;
+        const x = bonusItem.x;
+        const y = bonusItem.y + bob;
+
+        // Neon Diamond / Vice Cash Bag icon
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.shadowColor = "#ff2a85";
+        ctx.shadowBlur = 14;
+
+        // Glowing neon diamond
+        ctx.fillStyle = "#ff2a85";
+        ctx.beginPath();
+        ctx.moveTo(0, -10);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(0, 10);
+        ctx.lineTo(-10, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#ffd166";
+        ctx.font = "900 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("$", 0, 1);
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        if (!player) return;
+
+        // Neon speed trail
+        for (let i = 0; i < player.trail.length; i++) {
+          const t = player.trail[i];
+          const alpha = (i / player.trail.length) * 0.28;
+          ctx.fillStyle = frightTimer > 0
+            ? `rgba(0, 240, 255, ${alpha})`
+            : `rgba(255, 140, 66, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, 6 + i * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const r = TILE * 0.44;
+        let angle = 0;
+        if (player.dir === DIRS.right) angle = 0;
+        else if (player.dir === DIRS.down) angle = Math.PI / 2;
+        else if (player.dir === DIRS.left) angle = Math.PI;
+        else if (player.dir === DIRS.up) angle = -Math.PI / 2;
+
+        // Dying shrink animation
+        let mouth = 0.08 + Math.abs(Math.sin(player.mouthPhase)) * 0.34;
+        let scale = 1;
+        if (state === "dying") {
+          const p = Math.max(0, stateTimer / 1.25);
+          mouth = Math.PI * (1 - p);
+          scale = Math.max(0.05, p);
+        }
+
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.scale(scale, scale);
+        ctx.rotate(angle);
+
+        // Sunset-gold Pac-Man body
+        const grad = ctx.createRadialGradient(-3, -3, 2, 0, 0, r);
+        grad.addColorStop(0, "#fff5b8");
+        grad.addColorStop(0.55, "#ffd166");
+        grad.addColorStop(1, "#ff6b35");
+
+        ctx.fillStyle = grad;
+        ctx.shadowColor = frightTimer > 0 ? "#00f0ff" : "#ff8c42";
+        ctx.shadowBlur = frightTimer > 0 ? 18 : 13;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, mouth, Math.PI * 2 - mouth);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Vice City neon sunglasses!
+        if (state !== "dying") {
+          ctx.fillStyle = "#0b0418";
+          ctx.strokeStyle = "#00f0ff";
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.roundRect(-2, -r * 0.62, 8.5, 4.8, 1.5);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawGhost(g) {
+        const r = TILE * 0.43;
+        const x = g.x;
+        const y = g.y;
+        const isFright = g.mode === "fright";
+        const isEaten = g.mode === "eaten";
+        const flashWhite = isFright && frightTimer < 2.2 && Math.floor(elapsed * 10) % 2 === 0;
+
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (!isEaten) {
+          // Body color
+          const bodyColor = isFright
+            ? (flashWhite ? "#ffffff" : "#2541ff")
+            : g.color;
+
+          ctx.fillStyle = bodyColor;
+          ctx.shadowColor = isFright ? "#00f0ff" : g.glow;
+          ctx.shadowBlur = 12;
+
+          // Classic ghost silhouette with wavy skirt
+          ctx.beginPath();
+          ctx.arc(0, -2, r, Math.PI, 0, false);
+          ctx.lineTo(r, r - 1);
+          const wave = Math.sin(elapsed * 12 + g.sirenPhase) * 1.6;
+          ctx.lineTo(r * 0.5, r - 4.5 + wave);
+          ctx.lineTo(0, r - 1 - wave);
+          ctx.lineTo(-r * 0.5, r - 4.5 + wave);
+          ctx.lineTo(-r, r - 1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Flashing VCPD Police Lightbar on top of normal patrol ghosts!
+          if (!isFright) {
+            const redOn = Math.floor(g.sirenPhase) % 2 === 0;
+            // Left light (Red)
+            ctx.fillStyle = redOn ? "#ff2442" : "#551122";
+            ctx.shadowColor = "#ff2442";
+            ctx.shadowBlur = redOn ? 10 : 0;
+            ctx.fillRect(-5.5, -r - 4.5, 5, 3);
+            // Right light (Cyan-Blue)
+            ctx.fillStyle = !redOn ? "#00f0ff" : "#113355";
+            ctx.shadowColor = "#00f0ff";
+            ctx.shadowBlur = !redOn ? 10 : 0;
+            ctx.fillRect(0.5, -r - 4.5, 5, 3);
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        // Eyes
+        if (isFright) {
+          ctx.fillStyle = flashWhite ? "#ff2a85" : "#00f0ff";
+          ctx.beginPath();
+          ctx.arc(-4, -2, 2.2, 0, Math.PI * 2);
+          ctx.arc(4, -2, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          // Zigzag mouth
+          ctx.strokeStyle = flashWhite ? "#ff2a85" : "#00f0ff";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(-6, 4);
+          ctx.lineTo(-3, 2);
+          ctx.lineTo(0, 4);
+          ctx.lineTo(3, 2);
+          ctx.lineTo(6, 4);
+          ctx.stroke();
+        } else {
+          // Looking towards movement direction
+          const lx = g.dir.x * 2;
+          const ly = g.dir.y * 2;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath();
+          ctx.ellipse(-4, -2.5, 3.2, 4, 0, 0, Math.PI * 2);
+          ctx.ellipse(4, -2.5, 3.2, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#0b0418";
+          ctx.beginPath();
+          ctx.arc(-4 + lx, -2.5 + ly, 1.7, 0, Math.PI * 2);
+          ctx.arc(4 + lx, -2.5 + ly, 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawParticlesAndPopups() {
+        for (const p of particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const pop of popups) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pop.life);
+          ctx.font = "900 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = pop.color;
+          ctx.shadowColor = pop.color;
+          ctx.shadowBlur = 10;
+          ctx.fillText(pop.text, pop.x, pop.y);
+          ctx.restore();
+        }
+      }
+
+      function drawReadyBanner() {
+        if (state !== "ready") return;
+        ctx.save();
+        ctx.fillStyle = "rgba(10, 4, 23, 0.72)";
+        ctx.fillRect(0, canvas.height / 2 - 28, canvas.width, 56);
+        ctx.font = "italic 900 24px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#ffd166";
+        ctx.shadowColor = "#ff2a85";
+        ctx.shadowBlur = 14;
+        ctx.fillText("HIT THE STREETS!", canvas.width / 2, canvas.height / 2);
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 10. MAIN GAME LOOP
+      // ============================================================
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.04, (now - lastTime) / 1000);
+        lastTime = now;
+        elapsed += dt;
+
+        // Update particles & popups even during brief transitions
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const pop = popups[i];
+          pop.y -= 34 * dt;
+          pop.life -= dt * 1.1;
+          if (pop.life <= 0) popups.splice(i, 1);
+        }
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt);
+
+        if (state === "ready") {
+          stateTimer -= dt;
+          if (stateTimer <= 0) {
+            state = "playing";
+            updateHUD();
+          }
+        } else if (state === "playing") {
+          if (frightTimer > 0) {
+            frightTimer -= dt;
+            if (frightTimer <= 0) {
+              frightTimer = 0;
+              ghosts.forEach(g => {
+                if (g.mode === "fright") g.mode = "normal";
+              });
+              updateHUD();
+            } else {
+              statusTag.textContent = `NITRO RAMPAGE ${frightTimer.toFixed(1)}s`;
+              statusTag.style.color = "#00f0ff";
+            }
+          }
+
+          updatePlayer(dt);
+          if (state === "playing") {
+            ghosts.forEach(g => updateGhost(g, dt));
+            checkGhostCollisions();
+          }
+        } else if (state === "dying") {
+          stateTimer -= dt;
+          if (stateTimer <= 0) {
+            if (lives <= 0) {
+              state = "gameover";
+              showOverlay(
+                `FINAL STASH: $${score.toLocaleString()} • HEAT ${level}`,
+                "BUSTED",
+                "VCPD boxed you in on Ocean Drive. Shake off the heat and run it back.",
+                "PLAY AGAIN",
+                "busted"
+              );
+              updateHUD();
+            } else {
+              resetEntities();
+              state = "ready";
+              stateTimer = 1.25;
+              updateHUD();
+            }
+          }
+        }
+
+        // Render frame
+        ctx.save();
+        if (screenShake > 0) {
+          const mag = screenShake * 18;
+          ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+        }
+        drawBackground();
+        drawMaze();
+        drawBonusItem();
+        if (player) drawPlayer();
+        ghosts.forEach(drawGhost);
+        drawParticlesAndPopups();
+        drawReadyBanner();
+        ctx.restore();
+
+        requestAnimationFrame(tick);
+      }
+
+      // Initialize title screen preview
+      loadMap();
+      resetEntities();
+      updateHUD();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
